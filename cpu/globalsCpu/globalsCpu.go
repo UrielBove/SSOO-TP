@@ -22,8 +22,9 @@ type Config struct {
 
 // Representa un proceso con su PID y su Program Counter (PC)
 type Proceso struct {
-	Pid int `json:"pid"`
-	Pc  int `json:"pc"`
+	Pid          int `json:"pid"`
+	Pc           int `json:"pc"`
+	MutexProceso sync.Mutex
 }
 
 type CaracteristicasMemoria struct {
@@ -46,11 +47,13 @@ type EntradaCache struct {
 	Contenido  []byte
 	Uso        bool
 	Modificado bool
+	Offset     int
 }
 
 type Interrupcion struct {
 	ExisteInterrupcion bool
 	Motivo             string
+	InterruptMutex     sync.Mutex
 }
 
 var (
