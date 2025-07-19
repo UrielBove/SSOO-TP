@@ -26,14 +26,14 @@ func AgregarATLB(pid int, pagina int, marco int) {
 	switch globalsCpu.CpuConfig.TlbReplacement {
 	case "FIFO":
 		indice := BuscarEntradaMasVieja()
-		clientUtils.Logger.Debug("Se reemplazo la tlb: ", "TLB: ", globalsCpu.Tlb[indice])
+		//clientUtils.Logger.Debug("Se reemplazo la tlb: ", "TLB: ", globalsCpu.Tlb[indice])
 		globalsCpu.Tlb[indice] = entrada
 	case "LRU":
 		indice := BuscarEntradaMenosUsada()
-		clientUtils.Logger.Debug("Se reemplazo la tlb: ", "TLB: ", globalsCpu.Tlb[indice])
+		//clientUtils.Logger.Debug("Se reemplazo la tlb: ", "TLB: ", globalsCpu.Tlb[indice])
 		globalsCpu.Tlb[indice] = entrada
 	}
-	clientUtils.Logger.Info("TLB Replace", "PID", pid, "Página", pagina, "Marco", marco)
+	//clientUtils.Logger.Info("TLB Replace", "PID", pid, "Página", pagina, "Marco", marco)
 }
 
 func BuscarEntradaMasVieja() int {
@@ -75,6 +75,6 @@ func LimpiarTLB() {
 	defer globalsCpu.TlbMutex.Unlock()
 	if globalsCpu.CpuConfig.TlbEntries != 0 {
 		globalsCpu.Tlb = []globalsCpu.EntradaTLB{}
-		clientUtils.Logger.Info("TLB Cleared")
+		//clientUtils.Logger.Info("TLB Cleared")
 	}
 }

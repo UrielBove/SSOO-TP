@@ -21,12 +21,12 @@ func BuscarPaginaEnCache(pid int, pagina int) ([]byte, bool) {
 			//CACHE DELAY
 			globalsCpu.Cache[i].Uso = true
 			time.Sleep(time.Duration(globalsCpu.CpuConfig.CacheDelay))
-			clientUtils.Logger.Info(fmt.Sprintf("PID: %d - Cache HIT - Pagina: %d", pid, pagina))
+			//clientUtils.Logger.Info(fmt.Sprintf("PID: %d - Cache HIT - Pagina: %d", pid, pagina))
 			return entrada.Contenido, true
 		}
 	}
 
-	clientUtils.Logger.Info(fmt.Sprintf("PID: %d - Cache MISS - Pagina: %d", pid, pagina))
+	//clientUtils.Logger.Info(fmt.Sprintf("PID: %d - Cache MISS - Pagina: %d", pid, pagina))
 	return nil, false
 }
 
@@ -52,7 +52,7 @@ func ModificarContenidoCache(pid int, pagina int, contenido string, direccionLog
 			globalsCpu.Cache[i].Modificado = true
 			//CACHE DELAY
 			time.Sleep(time.Duration(globalsCpu.CpuConfig.CacheDelay))
-			clientUtils.Logger.Info(fmt.Sprintf("Cache Modify - PID %d Página %d", pid, pagina))
+			//clientUtils.Logger.Info(fmt.Sprintf("Cache Modify - PID %d Página %d", pid, pagina))
 			return nil
 		}
 	}
@@ -120,7 +120,7 @@ func AgregarACache(pid int, direccionLogica int, dato []byte) {
 
 	if len(globalsCpu.Cache) < globalsCpu.CpuConfig.CacheEntries {
 		globalsCpu.Cache = append(globalsCpu.Cache, entrada)
-		clientUtils.Logger.Info(fmt.Sprintf("Cache Add - PID %d Página %d", pid, pagina))
+		clientUtils.Logger.Info(fmt.Sprintf("PID %d - Cache Add - Página %d", pid, pagina))
 	} else {
 		cantidadEntradas := len(globalsCpu.Cache)
 		vueltas := 0
@@ -156,12 +156,12 @@ check_overflow:
 func reemplazarEntradaCache(indice int, nueva globalsCpu.EntradaCache) {
 	evictada := globalsCpu.Cache[indice]
 
-	clientUtils.Logger.Debug("El valor de evictada es: ", "Evictada", evictada.Contenido)
+	//clientUtils.Logger.Debug("El valor de evictada es: ", "Evictada", evictada.Contenido)
 
-	clientUtils.Logger.Debug("La cache a modificar y la que la modifica son", "Modificada", evictada, "Modificadora", nueva)
+	//clientUtils.Logger.Debug("La cache a modificar y la que la modifica son", "Modificada", evictada, "Modificadora", nueva)
 
 	if evictada.Modificado {
-		clientUtils.Logger.Info(fmt.Sprintf("Cache Replace - Página %d modificada → escribir en Memoria", evictada.Pagina))
+		//clientUtils.Logger.Info(fmt.Sprintf("Cache Replace - Página %d modificada → escribir en Memoria", evictada.Pagina))
 
 		// 🔍 Buscar marco real
 		direccionLogica := mmuUtils.ObtenerDireccionLogica(evictada.Pagina)
@@ -210,13 +210,13 @@ func reemplazarEntradaCache(indice int, nueva globalsCpu.EntradaCache) {
 			paquete,
 		)
 
-		clientUtils.Logger.Info(fmt.Sprintf("Se envió contenido a Memoria: PID %d Página %d Marco %d", evictada.Pid, evictada.Pagina, marco))
+		clientUtils.Logger.Info(fmt.Sprintf("PID %d - Memory Update - Página %d - Frame %d", evictada.Pid, evictada.Pagina, marco))
 	}
 
 	time.Sleep(time.Millisecond * time.Duration(globalsCpu.CpuConfig.CacheDelay))
 
 	globalsCpu.Cache[indice] = nueva
-	clientUtils.Logger.Info(fmt.Sprintf("Cache Replace - PID %d Página %d → Nueva entrada", nueva.Pid, nueva.Pagina))
+	clientUtils.Logger.Info(fmt.Sprintf("PID %d - Cache Add - Página %d", nueva.Pid, nueva.Pagina))
 }
 
 func FlushPaginasModificadas(pid int) {
@@ -248,7 +248,7 @@ func FlushPaginasModificadas(pid int) {
 				paquete,
 			)
 
-			clientUtils.Logger.Info(fmt.Sprintf("[Flush] PID %d: Página %d → Marco %d guardada en Memoria", pid, entrada.Pagina, marco))
+			clientUtils.Logger.Info(fmt.Sprintf("PID %d - Memory Update - Página %d Marco %d", pid, entrada.Pagina, marco))
 		}
 	}
 }

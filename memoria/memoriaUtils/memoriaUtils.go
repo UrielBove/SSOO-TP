@@ -34,7 +34,7 @@ func IniciarConfiguracion(filePath string) *globalsMemoria.Config {
 		panic("Error al decodificar config: " + err.Error())
 	}
 
-	clientUtils.Logger.Info("[Memoria] Configuración de memoria cargada correctamente", "config", config)
+	//clientUtils.Logger.Info("[Memoria] Configuración de memoria cargada correctamente", "config", config)
 
 	// crea el archivo swapfile.bin si no existe
 	//si existe igual lo tengo que truncar a 0
@@ -81,7 +81,7 @@ const (
 
 func IniciarProceso(w http.ResponseWriter, r *http.Request) {
 
-	clientUtils.Logger.Info("[Memoria] Petición para inicar proceso recibida desde Kernel")
+	//clientUtils.Logger.Info("[Memoria] Petición para inicar proceso recibida desde Kernel")
 
 	pedido := serverUtils.RecibirPaquetes(w, r)
 
@@ -135,7 +135,7 @@ func IniciarProceso(w http.ResponseWriter, r *http.Request) {
 }
 
 func FinalizarProceso(w http.ResponseWriter, r *http.Request) {
-	clientUtils.Logger.Info("[Memoria] Petición para finalizar proceso recibida desde Kernel")
+	//clientUtils.Logger.Info("[Memoria] Petición para finalizar proceso recibida desde Kernel")
 
 	pedido := serverUtils.RecibirPaquetes(w, r)
 
@@ -176,7 +176,7 @@ const (
 )
 
 func SiguienteInstruccion(w http.ResponseWriter, r *http.Request) {
-	clientUtils.Logger.Info("[Memoria] Petición para siguiente instuccion recibida desde CPU")
+	//clientUtils.Logger.Info("[Memoria] Petición para siguiente instuccion recibida desde CPU")
 
 	pedido := serverUtils.RecibirPaquetes(w, r)
 	pid, err := strconv.Atoi(pedido.Valores[PID])
@@ -198,8 +198,8 @@ func SiguienteInstruccion(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "PID no existente en memoria", http.StatusBadRequest)
 		return
 	}
-	clientUtils.Logger.Info("Buscando proceso", "pid", pid)
-	clientUtils.Logger.Info("Proceso encontrado", "pid", pid, "instrucciones", len(proceso.Instrucciones))
+	//clientUtils.Logger.Info("Buscando proceso", "pid", pid)
+	//clientUtils.Logger.Info("Proceso encontrado", "pid", pid, "instrucciones", len(proceso.Instrucciones))
 	if pc < 0 || pc > len(proceso.Instrucciones)-1 {
 		clientUtils.Logger.Error("PC fuera de rango:", "pc", pc)
 		http.Error(w, "PC fuera de rango", http.StatusBadRequest)
@@ -216,10 +216,10 @@ func SiguienteInstruccion(w http.ResponseWriter, r *http.Request) {
 }
 
 func AccederMarcoUsuario(w http.ResponseWriter, r *http.Request) {
-	clientUtils.Logger.Info("[Memoria] Petición para acceder a un marco de usuario recibida desde CPU")
+	//clientUtils.Logger.Info("[Memoria] Petición para acceder a un marco de usuario recibida desde CPU")
 
 	pedido := serverUtils.RecibirPaquetes(w, r)
-	clientUtils.Logger.Debug("Los valores recibidos en accederMarcoUsuario", "valores: ", pedido.Valores)
+	//clientUtils.Logger.Debug("Los valores recibidos en accederMarcoUsuario", "valores: ", pedido.Valores)
 
 	if len(pedido.Valores) < 3 {
 		clientUtils.Logger.Error("Error: paquete con cantidad insuficiente de valores")
@@ -229,7 +229,7 @@ func AccederMarcoUsuario(w http.ResponseWriter, r *http.Request) {
 
 	// Parsear PID
 	pid, err := strconv.Atoi(pedido.Valores[0])
-	clientUtils.Logger.Debug("PID recibido", "pid", pid)
+	//clientUtils.Logger.Debug("PID recibido", "pid", pid)
 	if err != nil {
 		clientUtils.Logger.Error("Error al parsear PID", "valor", pedido.Valores[0])
 		http.Error(w, "Bad Request", http.StatusBadRequest)
@@ -245,21 +245,21 @@ func AccederMarcoUsuario(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Bad Request", http.StatusBadRequest)
 			return
 		}
-		clientUtils.Logger.Info("Entrada de tabla recibida", "nivel", i, "valor", valor)
+		//clientUtils.Logger.Info("Entrada de tabla recibida", "nivel", i, "valor", valor)
 		movimientos = append(movimientos, valor)
 	}
-	clientUtils.Logger.Debug("Movimientos: ", "movimientos", movimientos)
+	//clientUtils.Logger.Debug("Movimientos: ", "movimientos", movimientos)
 
 	// Parsear desplazamiento (último valor)
 	desplazamientoStr := pedido.Valores[len(pedido.Valores)-1]
 	desplazamiento, err := strconv.Atoi(desplazamientoStr)
-	clientUtils.Logger.Debug("Desplazamiento: ", "desplazamiento", desplazamiento)
+	//clientUtils.Logger.Debug("Desplazamiento: ", "desplazamiento", desplazamiento)
 	if err != nil {
 		clientUtils.Logger.Error("Error al parsear desplazamiento", "valor", desplazamientoStr)
 		http.Error(w, "Bad Request", http.StatusBadRequest)
 		return
 	}
-	clientUtils.Logger.Debug("Desplazamiento recibido", "valor", desplazamiento)
+	//clientUtils.Logger.Debug("Desplazamiento recibido", "valor", desplazamiento)
 
 	// Buscar proceso
 	proceso := buscarProceso(pid)
@@ -270,23 +270,6 @@ func AccederMarcoUsuario(w http.ResponseWriter, r *http.Request) {
 	}
 
 	actual := &proceso.TablaPaginasGlobal
-
-	/*if globalsMemoria.MemoriaConfig.NumberOfLevels == 1 {
-		// Solo un nivel: acceder directo
-		indice := movimientos[0]
-		pagina, ok := actual.Entradas[indice].(*globalsMemoria.Pagina)
-		if !ok {
-			clientUtils.Logger.Error("Error: se esperaba página en único nivel")
-			http.Error(w, "No se encontró la página", http.StatusInternalServerError)
-			return
-		}
-		direccionFisica := pagina.Marco
-		clientUtils.Logger.Info("Marco de usuario accedido (nivel 1)", "pid", pid, "marco", direccionFisica)
-		time.Sleep(time.Duration(globalsMemoria.MemoriaConfig.MemoryDelay) * time.Millisecond)
-		w.WriteHeader(http.StatusOK)
-		w.Write([]byte(strconv.Itoa(direccionFisica)))
-		return
-	}*/
 
 	// Acceder recursivamente a las tablas de páginas si hay mas de un nivel
 
@@ -320,7 +303,7 @@ func AccederMarcoUsuario(w http.ResponseWriter, r *http.Request) {
 }
 
 func LeerPagina(w http.ResponseWriter, r *http.Request) {
-	clientUtils.Logger.Info("[Memoria] Petición para leer una página recibida desde CPU")
+	//clientUtils.Logger.Info("[Memoria] Petición para leer una página recibida desde CPU")
 
 	pedido := serverUtils.RecibirPaquetes(w, r)
 	if len(pedido.Valores) < 3 {
@@ -381,7 +364,7 @@ func LeerPagina(w http.ResponseWriter, r *http.Request) {
 }
 
 func EscribirPagina(w http.ResponseWriter, r *http.Request) {
-	clientUtils.Logger.Info("[Memoria] Petición para escribir una página recibida desde CPU")
+	//clientUtils.Logger.Info("[Memoria] Petición para escribir una página recibida desde CPU")
 
 	pedido := serverUtils.RecibirPaquetes(w, r)
 	if len(pedido.Valores) < 3 {
@@ -459,7 +442,7 @@ func EscribirPagina(w http.ResponseWriter, r *http.Request) {
 }
 
 func LeerDireccionFisica(w http.ResponseWriter, r *http.Request) {
-	clientUtils.Logger.Info("[Memoria] Petición para leer dirección física recibida desde CPU")
+	//clientUtils.Logger.Info("[Memoria] Petición para leer dirección física recibida desde CPU")
 
 	pedido := serverUtils.RecibirPaquetes(w, r)
 
@@ -488,13 +471,14 @@ func LeerDireccionFisica(w http.ResponseWriter, r *http.Request) {
 	contenido := globalsMemoria.MemoriaUsuario[direccionFisica]
 	// Simulamos la escritura de la dirección física
 	proceso.Metricas.LecturasDeMemoria++
+	clientUtils.Logger.Info("Dirección física leída", "pid", pid, "direccion_fisica", direccionFisica, "contenido", contenido)
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte{contenido})
 
 }
 
 func EscribirDireccionFisica(w http.ResponseWriter, r *http.Request) {
-	clientUtils.Logger.Info("[Memoria] Petición para escribir dirección física recibida desde CPU")
+	//clientUtils.Logger.Info("[Memoria] Petición para escribir dirección física recibida desde CPU")
 
 	pedido := serverUtils.RecibirPaquetes(w, r)
 
@@ -519,7 +503,7 @@ func EscribirDireccionFisica(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Bad Request", http.StatusBadRequest)
 		return
 	}
-	// ✅ Esta parte es clave:
+	
 	valorNumerico, err := strconv.Atoi(pedido.Valores[2])
 	if err != nil {
 		clientUtils.Logger.Error("Error al parsear valor a byte")
@@ -531,6 +515,7 @@ func EscribirDireccionFisica(w http.ResponseWriter, r *http.Request) {
 	proceso.Metricas.EscriturasDeMemoria++
 	globalsMemoria.MemoriaUsuario[direccionFisica] = contenido
 
+	clientUtils.Logger.Info("Dirección física escrita", "pid", pid, "direccion_fisica", direccionFisica, "contenido", contenido)
 	w.WriteHeader(http.StatusOK)
 
 }
@@ -539,7 +524,7 @@ func ObtenerConfiguracionMemoria(w http.ResponseWriter, r *http.Request) {
 	//esto es lo que pide cpu para saber tamaño de pagina, cantidad de niveles, etc que esta en mi config
 
 	//hacer un json que tenga los tres datos y enviarlo
-	clientUtils.Logger.Info("[Memoria] Petición para obtener configuración de memoria recibida desde CPU")
+	//clientUtils.Logger.Info("[Memoria] Petición para obtener configuración de memoria recibida desde CPU")
 	configuracion := struct {
 		TamanioPagina    int `json:"tamanioPagina"`
 		Niveles          int `json:"niveles"`
@@ -563,7 +548,7 @@ func ObtenerConfiguracionMemoria(w http.ResponseWriter, r *http.Request) {
 }
 
 func SuspenderProceso(w http.ResponseWriter, r *http.Request) {
-	clientUtils.Logger.Info("[Memoria] Petición para suspender proceso recibida desde Kernel")
+	//clientUtils.Logger.Info("[Memoria] Petición para suspender proceso recibida desde Kernel")
 
 	pedido := serverUtils.RecibirPaquetes(w, r)
 	if len(pedido.Valores) < 1 {
@@ -630,7 +615,7 @@ func SuspenderProceso(w http.ResponseWriter, r *http.Request) {
 }
 
 func DesuspenderProceso(w http.ResponseWriter, r *http.Request) {
-	clientUtils.Logger.Info("[Memoria] Petición para desuspender proceso recibida desde Kernel")
+	//clientUtils.Logger.Info("[Memoria] Petición para desuspender proceso recibida desde Kernel")
 
 	pedido := serverUtils.RecibirPaquetes(w, r)
 	pid, err := strconv.Atoi(pedido.Valores[0])
@@ -641,7 +626,7 @@ func DesuspenderProceso(w http.ResponseWriter, r *http.Request) {
 	}
 
 	proceso := buscarProceso(pid)
-	clientUtils.Logger.Debug("Proceso para desuspender encontrado", "pid", pid)
+	//clientUtils.Logger.Debug("Proceso para desuspender encontrado", "pid", pid)
 	if proceso == nil {
 		clientUtils.Logger.Error("Proceso no encontrado:", "pid especifico", pid)
 		http.Error(w, "PID no existe", http.StatusNotFound)
@@ -685,7 +670,7 @@ func DesuspenderProceso(w http.ResponseWriter, r *http.Request) {
 
 }
 func reAsignarMemoria(pid int, contenidoTotal []byte, size int) bool {
-	clientUtils.Logger.Info("Reasignando memoria al proceso", "pid", pid, "tamaño", len(contenidoTotal))
+	//clientUtils.Logger.Info("Reasignando memoria al proceso", "pid", pid, "tamaño", len(contenidoTotal))
 
 	if pid < 0 {
 		return false
@@ -695,7 +680,7 @@ func reAsignarMemoria(pid int, contenidoTotal []byte, size int) bool {
 		return false
 	}
 	// Si hay concurrencia en ProcesosEnMemoria, deberías protegerlo con mutex.
-	clientUtils.Logger.Debug("Espacio libre disponible", "espacio", EspacioLibre())
+	//clientUtils.Logger.Debug("Espacio libre disponible", "espacio", EspacioLibre())
 
 	proceso := buscarProceso(pid)
 	if proceso == nil {
@@ -703,7 +688,7 @@ func reAsignarMemoria(pid int, contenidoTotal []byte, size int) bool {
 
 		return false
 	}
-	clientUtils.Logger.Debug("Proceso encontrado", "pid", pid, "tamaño", proceso.Size)
+	//clientUtils.Logger.Debug("Proceso encontrado", "pid", pid, "tamaño", proceso.Size)
 	pageSize := globalsMemoria.MemoriaConfig.PageSize
 	numLevels := globalsMemoria.MemoriaConfig.NumberOfLevels
 
@@ -746,14 +731,14 @@ func reAsignarMemoria(pid int, contenidoTotal []byte, size int) bool {
 	//  limpiar la entradas swap
 	globalsMemoria.MutexTablaSwap.Lock()
 	delete(globalsMemoria.TablaSwap, pid)
-	clientUtils.Logger.Debug("Tabla de swap limpiada para el proceso", "pid", pid)
+	//clientUtils.Logger.Debug("Tabla de swap limpiada para el proceso", "pid", pid)
 	globalsMemoria.MutexTablaSwap.Unlock()
 	return true
 }
 
 func DumpMemoria(w http.ResponseWriter, r *http.Request) {
 	//a implementar
-	clientUtils.Logger.Info("[Memoria] Petición para hacer dump de memoria recibida desde Kernel")
+	//clientUtils.Logger.Info("[Memoria] Petición para hacer dump de memoria recibida desde Kernel")
 
 	pedido := serverUtils.RecibirPaquetes(w, r)
 	pid, err := strconv.Atoi(pedido.Valores[0])
@@ -833,7 +818,7 @@ func buscarProceso(pid int) *globalsMemoria.Proceso {
 }
 
 func countMarcosLibres() int {
-	clientUtils.Logger.Info("Contando marcos libres")
+	//clientUtils.Logger.Info("Contando marcos libres")
 	globalsMemoria.MutexContadorMarcosLibres.Lock()
 	defer globalsMemoria.MutexContadorMarcosLibres.Unlock()
 
@@ -847,7 +832,7 @@ func countMarcosLibres() int {
 }
 
 func asignarMemoria(pid int, instrucciones []string, size int) bool {
-	clientUtils.Logger.Info("Asignando memoria al proceso", "pid", pid, "tamaño", size)
+	//clientUtils.Logger.Info("Asignando memoria al proceso", "pid", pid, "tamaño", size)
 	pageSize := globalsMemoria.MemoriaConfig.PageSize
 	numLevels := globalsMemoria.MemoriaConfig.NumberOfLevels
 
@@ -922,7 +907,7 @@ func insertarPaginaEnJerarquia(tabla *globalsMemoria.TablaPaginas, pagina *globa
 			actual.Entradas[indice] = tablaPtr
 			actual = tablaPtr
 
-			clientUtils.Logger.Debug("Creada nueva tabla en nivel", "nivel", nivel, "indice", indice)
+			//clientUtils.Logger.Debug("Creada nueva tabla en nivel", "nivel", nivel, "indice", indice)
 		} else {
 			tablaExistente, esTabla := siguiente.(*globalsMemoria.TablaPaginas)
 			if !esTabla {
@@ -946,7 +931,7 @@ func insertarPaginaEnJerarquia(tabla *globalsMemoria.TablaPaginas, pagina *globa
 	}
 
 	actual.Entradas[indiceFinal] = pagina
-	clientUtils.Logger.Debug("Página insertada correctamente", "pagina", pagina.Marco, "indiceFinal", indiceFinal, "nroPagina", nroPagina, "nivel", niveles, "tipo de entrada", reflect.TypeOf(actual.Entradas[indiceFinal]))
+	//clientUtils.Logger.Debug("Página insertada correctamente", "pagina", pagina.Marco, "indiceFinal", indiceFinal, "nroPagina", nroPagina, "nivel", niveles, "tipo de entrada", reflect.TypeOf(actual.Entradas[indiceFinal]))
 
 	return false
 }
@@ -968,7 +953,7 @@ func calcularIndice(nroPagina, nivel int) int {
 }
 
 func buscarMarcoLibre() int {
-	clientUtils.Logger.Debug("Buscando marco libre")
+	//clientUtils.Logger.Debug("Buscando marco libre")
 	globalsMemoria.MutexBitmapMarcosLibres.Lock()
 	defer globalsMemoria.MutexBitmapMarcosLibres.Unlock()
 	if countMarcosLibres() > 0 {

@@ -45,7 +45,7 @@ func ObtenerMarcoMultinivel(pid int, direccionLogica int, niveles int, entradasP
 
 	paquete := clientUtils.Paquete{Valores: valores}
 
-	clientUtils.Logger.Debug("Paquete a enviar en accederMarcoUsuario", "paquete", paquete)
+	//clientUtils.Logger.Debug("Paquete a enviar en accederMarcoUsuario", "paquete", paquete)
 
 	resBytes := clientUtils.EnviarPaqueteConRespuestaBody(
 		globalsCpu.CpuConfig.IpMemory,
