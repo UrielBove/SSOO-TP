@@ -252,7 +252,7 @@ func AccederMarcoUsuario(w http.ResponseWriter, r *http.Request) {
 
 	// Parsear desplazamiento (último valor)
 	desplazamientoStr := pedido.Valores[len(pedido.Valores)-1]
-	desplazamiento, err := strconv.Atoi(desplazamientoStr)
+	//desplazamiento, err := strconv.Atoi(desplazamientoStr)
 	//clientUtils.Logger.Debug("Desplazamiento: ", "desplazamiento", desplazamiento)
 	if err != nil {
 		clientUtils.Logger.Error("Error al parsear desplazamiento", "valor", desplazamientoStr)
