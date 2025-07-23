@@ -226,7 +226,7 @@ func EnviarResultadoAKernel(pc int, cod_op string, args []string) {
 
 	valores := append(ids, args...)
 
-	resultadoStr := strings.Join(valores, " ")
+	//resultadoStr := strings.Join(valores, " ")
 	//clientUtils.Logger.Info(fmt.Sprintf("valores a enviar a kernel: %s", resultadoStr))
 
 	clientUtils.GenerarYEnviarPaquete(valores, globalsCpu.CpuConfig.IpKernel, globalsCpu.CpuConfig.PortKernel, "resultadoProcesos")
