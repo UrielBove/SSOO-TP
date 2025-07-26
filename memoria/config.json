@@ -8,10 +8,10 @@
    "entries_per_page": 4,
    "number_of_levels": 2,
    "memory_delay": 500,
-    "swapfile_path": "/home/utnso/swapfile.bin",
+    "swapfile_path": "/home/utnso/tp-2025-1c-LaBestiaDeCalchin/swapfile.bin",
     "swap_delay": 15000,
     "log_level": "INFO",
-    "dump_path": "/home/utnso/",
+    "dump_path": "/home/utnso/tp-2025-1c-LaBestiaDeCalchin/",
     "scripts_path":  "/home/utnso/revenge-of-the-cth-pruebas/"
 }
 
