@@ -32,7 +32,7 @@ func BuscarPaginaEnCache(pid int, pagina int) ([]byte, bool) {
 
 func ModificarContenidoCache(pid int, pagina int, contenido string, direccionLogica int) error {
 
-	contenidoPagina, _ := BuscarPaginaEnCache(pid, pagina)
+	//contenidoPagina, _ := BuscarPaginaEnCache(pid, pagina)
 
 	/*
 	if len(contenido) > buscarEspacioLibrePagina(pid, contenidoPagina) {
