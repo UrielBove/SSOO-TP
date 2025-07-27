@@ -34,10 +34,11 @@ func ModificarContenidoCache(pid int, pagina int, contenido string, direccionLog
 
 	contenidoPagina, _ := BuscarPaginaEnCache(pid, pagina)
 
+	/*
 	if len(contenido) > buscarEspacioLibrePagina(pid, contenidoPagina) {
 		clientUtils.Logger.Error("No hay espacio suficiente en la página para modificar el contenido")
 		return fmt.Errorf("no hay espacio suficiente en la página para modificar el contenido")
-	}
+	}*/
 
 	globalsCpu.CacheMutex.Lock()
 	defer globalsCpu.CacheMutex.Unlock()
@@ -68,7 +69,7 @@ func buscarEspacioLibrePagina(pid int, contenido []byte) int {
 	var espacioLibre int = 0
 
 	for i := 0; i < len(contenido); i++ {
-		if contenido[i] == 0 {
+		if contenido[i] == 0x00 {
 			espacioLibre++
 		}
 	}
