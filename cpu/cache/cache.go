@@ -103,7 +103,7 @@ func AgregarACache(pid int, direccionLogica int, dato []byte) {
 	}
 
 	paginaCompleta, err := consultaRead(pid, marco)
-	clientUtils.Logger.Debug("Tamanios y contenidos", "contenido", paginaCompleta, "paginaCompleta", len(paginaCompleta), "tamPagina", tamPagina)
+
 	if err != nil || len(paginaCompleta) != tamPagina {
 		clientUtils.Logger.Error("AgregarACache - No se pudo leer la página completa antes de escribir en caché")
 		return
@@ -325,7 +325,6 @@ func LimpiarCache() {
 }
 
 func consultaRead(pid int, marco int) ([]byte, error) {
-	clientUtils.Logger.Debug("Entro en consulta...")
 	pageSize := globalsCpu.Memoria.TamanioPagina
 	// Lectura de página completa
 	valores := []string{
@@ -335,7 +334,7 @@ func consultaRead(pid int, marco int) ([]byte, error) {
 	}
 	paquete := clientUtils.Paquete{Valores: valores}
 
-	clientUtils.Logger.Debug("Paquetes a enviar", "Paquete", paquete)
+	//clientUtils.Logger.Debug("Paquetes a enviar", "Paquete", paquete)
 
 	paginaCompleta := clientUtils.EnviarPaqueteConRespuestaBody(
 		globalsCpu.CpuConfig.IpMemory,
@@ -343,8 +342,6 @@ func consultaRead(pid int, marco int) ([]byte, error) {
 		"readPagina",
 		paquete,
 	)
-
-	clientUtils.Logger.Debug("El valor de la pagina completa y su tamanio es: ", "PaginaCompleta", paginaCompleta, "tamanio", len(paginaCompleta))
 
 	if len(paginaCompleta) != pageSize {
 		return nil, fmt.Errorf("tamaño de página recibido incorrecto")
