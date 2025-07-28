@@ -415,7 +415,7 @@ func writeMemoria(pid int, direccionLogica int, dato string) {
 	// Traducir dirección lógica a física
 	pagina := mmuUtils.ObtenerNumeroDePagina(direccionLogica)
 
-	if globalsCpu.CpuConfig.CacheEntries > 0 {
+	if globalsCpu.CpuConfig.CacheEntries != 0 {
 		_, encontroDato := cacheUtils.BuscarPaginaEnCache(pid, pagina)
 		if encontroDato {
 			//Logs en buscarPaginaEnCache
@@ -439,12 +439,12 @@ func writeMemoria(pid int, direccionLogica int, dato string) {
 		clientUtils.Logger.Error(fmt.Sprintf("WRITE - Error al obtener marco: %s", err))
 		return
 	}
-	
+
 	consultaWrite(pid, marco, direccionLogica, []byte(dato))
 
 	//Log
 	clientUtils.Logger.Info(fmt.Sprintf("PID: %d - OBTENER MARCO - Página: %d - Marco: %d", globalsCpu.ProcesoActual.Pid, pagina, marco))
-	
+
 	if globalsCpu.CpuConfig.CacheEntries > 0 {
 		// Agregar a la caché
 		cacheUtils.AgregarACache(pid, direccionLogica, []byte(dato))
@@ -586,7 +586,7 @@ func consultaRead(pid int, marco int, direccionLogica int, tamanio int) ([]byte,
 func LimpiarProceso(pid int) {
 	//Paso los datos de la cache que fueron modificados a memoria
 	// Luego limpio el cache y luego la TLB
-	if globalsCpu.CpuConfig.CacheEntries > 0 {
+	if globalsCpu.CpuConfig.CacheEntries != 0 {
 		//clientUtils.Logger.Info("Cache detectada, se flushearan las paginas modificadas a la memoria")
 		cacheUtils.FlushPaginasModificadas(pid)
 		cacheUtils.LimpiarCache()
