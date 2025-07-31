@@ -775,7 +775,9 @@ func (plp *PlanificadorLargoPlazo) EnviarPedidoMemoria(nuevoProceso *PCB) bool {
 	if resp == nil {
 		clientUtils.Logger.Warn(fmt.Sprintf("Error de conexión al tratar de inicializar el proceso PID %d (respuesta nula)", nuevoProceso.PID))
 	} else {
+
 		clientUtils.Logger.Warn(fmt.Sprintf("Memoria rechazó la iniciacion del proceso PID %d por espacio insuficiente.", nuevoProceso.PID))
+
 	}
 	return false
 }
@@ -803,7 +805,9 @@ func (plp *PlanificadorLargoPlazo) EnviarFinalizacionMemoria(procesoTernminado *
 	if resp == nil {
 		clientUtils.Logger.Warn(fmt.Sprintf("Error de conexión al finalizar el proceso PID %d (respuesta nula)", procesoTernminado.PID))
 	} else {
+
 		clientUtils.Logger.Warn(fmt.Sprintf("Memoria rechazó la finalización del proceso PID %d.", procesoTernminado.PID))
+
 	}
 	return false
 }
@@ -820,7 +824,7 @@ func (plp *PlanificadorLargoPlazo) EnviarSuspensionMemoria(proceso *PCB) {
 	//Usamos EnviarPaqueteConRespuesta que devuelve la respuesta del servidor
 	resp := clientUtils.EnviarPaqueteConRespuesta(ip, puerto, endpoint, paquete)
 	if resp != nil && resp.StatusCode == http.StatusOK {
-		clientUtils.Logger.Info(fmt.Sprintf("Memoria envió Proceso PID %d a swap correctamente", proceso.PID))
+		//clientUtils.Logger.Info(fmt.Sprintf("Memoria envió Proceso PID %d a swap correctamente", proceso.PID))
 
 	}
 
@@ -828,7 +832,7 @@ func (plp *PlanificadorLargoPlazo) EnviarSuspensionMemoria(proceso *PCB) {
 	if resp == nil {
 		clientUtils.Logger.Warn(fmt.Sprintf("Error de conexión al realizar swap del proceso PID %d (respuesta nula)", proceso.PID))
 	} else if resp.StatusCode != http.StatusOK {
-		clientUtils.Logger.Info(fmt.Sprintf("Memoria rechazo la solicitud de swap del proceso PID %d. Status: %s", proceso.PID, resp.Status))
+		//clientUtils.Logger.Info(fmt.Sprintf("Memoria rechazo la solicitud de swap del proceso PID %d. Status: %s", proceso.PID, resp.Status))
 	}
 }
 
@@ -941,6 +945,7 @@ func (pcp *PlanificadorCortoPlazo) ejecutar(proceso *PCB) {
 	CPUlibre := cpusLibres.SacarProxima()
 	// Log de cambio de estado READY -> EXEC
 	clientUtils.Logger.Info(fmt.Sprintf("## (%d) Pasa del estado READY al estado EXEC", proceso.PID))
+
 	// Actualizamos el tiempo de entrada al estado EXEC
 
 	proceso.timeInCurrentState = time.Now()
@@ -1087,7 +1092,7 @@ func (pmp *PlanificadorMedianoPlazo) EnviarDesSuspensionPedidoMemoria(proceso *P
 		return true
 	}
 
-	clientUtils.Logger.Warn(fmt.Sprintf("Memoria rechazó el pedido de des-suspension del proceso PID %d", proceso.PID))
+	//clientUtils.Logger.Warn(fmt.Sprintf("Memoria rechazó el pedido de des-suspension del proceso PID %d", proceso.PID))
 	return false
 }
 
@@ -1179,6 +1184,7 @@ func ResultadoProcesos(w http.ResponseWriter, r *http.Request) {
 	} else if respuesta.Valores[MOTIVO_DEVOLUCION] == "EXIT" {
 		clientUtils.Logger.Info(fmt.Sprintf("## (%d) - Solicitó syscall: EXIT", proceso.PID))
 		go Plp.FinalizarProceso(proceso)
+
 		cpusLibres.Agregar(cpusOcupadas.SacarPorID(cpu.Identificador))
 		sem_cpusLibres <- 1
 
@@ -1191,8 +1197,10 @@ func ResultadoProcesos(w http.ResponseWriter, r *http.Request) {
 	} else if respuesta.Valores[MOTIVO_DEVOLUCION] == "IO" {
 		clientUtils.Logger.Info(fmt.Sprintf("## (%d) - Solicitó syscall: IO", proceso.PID))
 		go manejarIo(respuesta, proceso)
+
 		cpusLibres.Agregar(cpusOcupadas.SacarPorID(cpu.Identificador))
 		sem_cpusLibres <- 1
+
 	} else if respuesta.Valores[MOTIVO_DEVOLUCION] == "DESALOJO" {
 		clientUtils.Logger.Info(fmt.Sprintf("## (%d) - Desalojado por algoritmo SJF/SRT", proceso.PID))
 		go Plp.pcp.RecibirProceso(proceso)
