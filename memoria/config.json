@@ -1,6 +1,7 @@
 
 
 {
+
    "port_memory": 8002,
    "ip_memory": "127.0.0.1",
    "memory_size": 4096,
@@ -13,6 +14,7 @@
     "log_level": "INFO",
     "dump_path": "/home/utnso/tp-2025-1c-LaBestiaDeCalchin/",
     "scripts_path":  "/home/utnso/revenge-of-the-cth-pruebas/"
+
 }
 
 
