@@ -115,6 +115,14 @@ func (cpu *Cpu) enviarInterrupcion(motivo string) {
 	clientUtils.EnviarPaquete(cpu.Ip, cpu.Puerto, endpoint, paquete)
 }
 
+func (cpu *Cpu) enviarFinInitProc() {
+	valores := []string{}
+	paquete := clientUtils.Paquete{Valores: valores}
+	endpoint := "finSyscallInitProc"
+
+	clientUtils.EnviarPaquete(cpu.Ip, cpu.Puerto, endpoint, paquete)
+}
+
 type CpuList struct {
 	cpus []*Cpu
 	mu   sync.Mutex
@@ -578,8 +586,12 @@ func (p *PCB) timeInState() float64 {
 	return float64(time.Since(p.timeInCurrentState).Microseconds()) / 1000.0
 }
 
-func (p *PCB) calcularProximaEstimacion(rafagaReal float64) {
-	p.estimacion = globalskernel.KernelConfig.Alpha*rafagaReal + (1-globalskernel.KernelConfig.Alpha)*p.estimacion
+func (p *PCB) calcularProximaEstimacion(rafagaReal float64, motivo string) {
+	if motivo != "DESALOJO" {
+		p.estimacion = globalskernel.KernelConfig.Alpha*rafagaReal + (1-globalskernel.KernelConfig.Alpha)*p.estimacion
+	} else {
+		p.estimacion = p.estimacion - rafagaReal
+	}
 }
 
 //---------------- PLANIFICADOR LARGO PLAZO ---------------------------------------------
@@ -1155,7 +1167,7 @@ func ResultadoProcesos(w http.ResponseWriter, r *http.Request) {
 	}
 	tiempoEjecucion := proceso.timeInState()
 	proceso.MT.execTime += tiempoEjecucion
-	proceso.calcularProximaEstimacion(tiempoEjecucion)
+	proceso.calcularProximaEstimacion(tiempoEjecucion, respuesta.Valores[MOTIVO_DEVOLUCION])
 
 	pcActualizado, err := strconv.Atoi(respuesta.Valores[PC])
 	if err != nil {
@@ -1177,7 +1189,7 @@ func ResultadoProcesos(w http.ResponseWriter, r *http.Request) {
 		}
 		proceso.timeInCurrentState = time.Now()
 		Plp.pcp.execState.Agregar(proceso)
-		go cpu.enviarProceso(proceso.PID, proceso.PC)
+		go cpu.enviarFinInitProc()
 
 		go IniciarProceso(respuesta.Valores[FILE_PATH], uint(tamProc))
 

@@ -164,8 +164,16 @@ func FinalizarProceso(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	clientUtils.Logger.Info("Se finaliza el proceso", "PID", pid, "Tamaño", proceso.Size)
-	clientUtils.Logger.Info("Espacio libre en memoria:", "espacio", EspacioLibre())
+	clientUtils.Logger.Info("Se finaliza el proceso",
+		"PID:", pid,
+		"Acc.T.Pag:", proceso.Metricas.AccesosATablas,
+		"Inst.Sol:", proceso.Metricas.InstruccionesSolicitadas,
+		"Swap:", proceso.Metricas.BajadasASwap,
+		"Mem.Prin:", proceso.Metricas.SubidasAMemoria,
+		"Lec.Mem:", proceso.Metricas.LecturasDeMemoria,
+		"Esc.Mem:", proceso.Metricas.EscriturasDeMemoria,
+	)
+	//clientUtils.Logger.Info("Espacio libre en memoria:", "espacio", EspacioLibre())
 
 	w.WriteHeader(http.StatusOK)
 }
@@ -252,17 +260,6 @@ func AccederMarcoUsuario(w http.ResponseWriter, r *http.Request) {
 	}
 	//clientUtils.Logger.Debug("Movimientos: ", "movimientos", movimientos)
 
-	// Parsear desplazamiento (último valor)
-	desplazamientoStr := pedido.Valores[len(pedido.Valores)-1]
-	//desplazamiento, err := strconv.Atoi(desplazamientoStr)
-	//clientUtils.Logger.Debug("Desplazamiento: ", "desplazamiento", desplazamiento)
-	if err != nil {
-		clientUtils.Logger.Error("Error al parsear desplazamiento", "valor", desplazamientoStr)
-		http.Error(w, "Bad Request", http.StatusBadRequest)
-		return
-	}
-	//clientUtils.Logger.Debug("Desplazamiento recibido", "valor", desplazamiento)
-
 	// Buscar proceso
 	proceso := buscarProceso(pid)
 	if proceso == nil {
@@ -298,7 +295,7 @@ func AccederMarcoUsuario(w http.ResponseWriter, r *http.Request) {
 	}
 	time.Sleep(time.Duration(globalsMemoria.MemoriaConfig.MemoryDelay) * time.Millisecond)
 	direccionFisica := pagina.Marco
-	clientUtils.Logger.Info("Marco de usuario accedido", "pid", pid, "marco", direccionFisica)
+	//clientUtils.Logger.Info("Marco de usuario accedido", "pid", pid, "marco", direccionFisica)
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte(strconv.Itoa(direccionFisica)))
@@ -359,7 +356,7 @@ func LeerPagina(w http.ResponseWriter, r *http.Request) {
 	copy(contenido, globalsMemoria.MemoriaUsuario[inicio:fin])
 
 	proceso.Metricas.LecturasDeMemoria++
-	clientUtils.Logger.Info("Página leída", "pid", pid, "marco", marco)
+	//clientUtils.Logger.Info("Página leída", "pid", pid, "marco", marco)
 
 	time.Sleep(time.Duration(globalsMemoria.MemoriaConfig.MemoryDelay) * time.Millisecond)
 
@@ -443,7 +440,7 @@ func EscribirPagina(w http.ResponseWriter, r *http.Request) {
 
 	time.Sleep(time.Duration(globalsMemoria.MemoriaConfig.MemoryDelay) * time.Millisecond)
 
-	clientUtils.Logger.Info("Página escrita", "pid", pid, "marco", marco)
+	clientUtils.Logger.Info("Página escrita", "pid", pid, "marco", marco, "tamaño", tamanioEnviado)
 
 	w.WriteHeader(http.StatusOK)
 }
@@ -454,10 +451,9 @@ func LeerDireccionFisica(w http.ResponseWriter, r *http.Request) {
 
 	time.Sleep(time.Duration(globalsMemoria.MemoriaConfig.MemoryDelay) * time.Millisecond)
 
-
 	pedido := serverUtils.RecibirPaquetes(w, r)
 
-	clientUtils.Logger.Debug("Los valores recibidos en leerDireccionFisica", "valores: ", pedido.Valores)
+	//clientUtils.Logger.Debug("Los valores recibidos en leerDireccionFisica", "valores: ", pedido.Valores)
 
 	pid, err := strconv.Atoi(pedido.Valores[0])
 	if err != nil {
@@ -483,6 +479,7 @@ func LeerDireccionFisica(w http.ResponseWriter, r *http.Request) {
 	// Simulamos la escritura de la dirección física
 	proceso.Metricas.LecturasDeMemoria++
 
+	clientUtils.Logger.Info("Lectura de dirección física", "pid", pid, "direccion_fisica", direccionFisica, "contenido", contenido)
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte{contenido})
@@ -495,10 +492,9 @@ func EscribirDireccionFisica(w http.ResponseWriter, r *http.Request) {
 
 	time.Sleep(time.Duration(globalsMemoria.MemoriaConfig.MemoryDelay) * time.Millisecond)
 
-
 	pedido := serverUtils.RecibirPaquetes(w, r)
 
-	clientUtils.Logger.Debug("Los valores recibidos en escribirDireccionFisica", "valores: ", pedido.Valores)
+	//clientUtils.Logger.Debug("Los valores recibidos en escribirDireccionFisica", "valores: ", pedido.Valores)
 
 	pid, err := strconv.Atoi(pedido.Valores[0])
 	if err != nil {
@@ -519,7 +515,9 @@ func EscribirDireccionFisica(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Bad Request", http.StatusBadRequest)
 		return
 	}
-	
+
+	// Esta parte es clave:
+
 	valorNumerico, err := strconv.Atoi(pedido.Valores[2])
 	if err != nil {
 		clientUtils.Logger.Error("Error al parsear valor a byte")
@@ -530,6 +528,7 @@ func EscribirDireccionFisica(w http.ResponseWriter, r *http.Request) {
 
 	proceso.Metricas.EscriturasDeMemoria++
 	globalsMemoria.MemoriaUsuario[direccionFisica] = contenido
+	clientUtils.Logger.Info("Escritura en dirección física", "pid", pid, "direccion_fisica", direccionFisica)
 
 	clientUtils.Logger.Info("Dirección física escrita", "pid", pid, "direccion_fisica", direccionFisica, "contenido", contenido)
 	w.WriteHeader(http.StatusOK)
@@ -624,7 +623,7 @@ func SuspenderProceso(w http.ResponseWriter, r *http.Request) {
 	liberarTabla(&proceso.TablaPaginasGlobal, 1)
 
 	proceso.Metricas.BajadasASwap++
-	clientUtils.Logger.Info("Proceso suspendido", "pid", pid, "bytes_escritos", len(paginas), "offset", offset)
+	//clientUtils.Logger.Info("Proceso suspendido", "pid", pid, "bytes_escritos", len(paginas), "offset", offset)
 
 	time.Sleep(time.Duration(globalsMemoria.MemoriaConfig.SwapDelay) * time.Millisecond)
 
@@ -684,7 +683,7 @@ func DesuspenderProceso(w http.ResponseWriter, r *http.Request) {
 
 	time.Sleep(time.Duration(globalsMemoria.MemoriaConfig.SwapDelay) * time.Millisecond)
 
-	clientUtils.Logger.Info("Proceso desuspendido exitosamente:", "pid", pid)
+	//clientUtils.Logger.Info("Proceso desuspendido exitosamente:", "pid", pid)
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("Proceso desuspendido exitosamente"))
 
@@ -944,10 +943,6 @@ func insertarPaginaEnJerarquia(tabla *globalsMemoria.TablaPaginas, pagina *globa
 	if indiceFinal < 0 || indiceFinal >= len(actual.Entradas) {
 		clientUtils.Logger.Error("Índice fuera de rango en nivel final", "indiceFinal", indiceFinal, "nivel", niveles, "nroPagina", nroPagina)
 		return true
-	}
-
-	if _, yaExiste := actual.Entradas[indiceFinal].(*globalsMemoria.Pagina); yaExiste {
-		clientUtils.Logger.Warn("Ya había una página en este índice, será sobrescrita", "indiceFinal", indiceFinal)
 	}
 
 	actual.Entradas[indiceFinal] = pagina

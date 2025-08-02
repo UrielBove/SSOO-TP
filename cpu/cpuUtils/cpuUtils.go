@@ -10,7 +10,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"sync/atomic"
 
 	cacheUtils "github.com/sisoputnfrba/tp-golang/cpu/cache"
 	globalsCpu "github.com/sisoputnfrba/tp-golang/cpu/globalsCpu"
@@ -34,18 +33,9 @@ const (
 	INVALID = "INVALID"
 )
 
-// globalsCpu.go (o donde tengas tus globals)
-/*
-var (
-	ejecutando      = false
-	ejecutandoMutex sync.Mutex
-)*/
-
-var PIDAnterior atomic.Int32
-var UltimaSycall string
-var mutexUltimaSycall sync.Mutex
 var cancelProcesoActual context.CancelFunc
 var ctxMutex sync.Mutex
+var semSycallInitProc = make(chan struct{})
 
 // Representa un proceso con su PID y su Program Counter (PC)
 type Proceso struct {
@@ -120,6 +110,11 @@ func ObtenerInfoMemoria() {
 	)*/
 }
 
+func FinSycall(w http.ResponseWriter, r *http.Request) {
+	semSycallInitProc <- struct{}{}
+	w.WriteHeader(http.StatusOK)
+}
+
 // Recibe un proceso del Kernel y lo loguea
 func RecibirProceso(w http.ResponseWriter, r *http.Request) {
 	paquete := serverUtils.RecibirPaquetes(w, r)
@@ -140,12 +135,6 @@ func RecibirProceso(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Bad Request", http.StatusBadRequest)
 		return
 	}
-
-	if pid != int(PIDAnterior.Load()) && UltimaSycall != "INIT_PROC" {
-		globalsCpu.Interrupciones.ExisteInterrupcion = false
-		globalsCpu.Interrupciones.Motivo = ""
-	}
-	// Creamos nuevo proceso local, sin depender de globalsCpu.ProcesoActual
 	proceso := &globalsCpu.Proceso{
 		Pid: pid,
 		Pc:  pc,
@@ -155,7 +144,7 @@ func RecibirProceso(w http.ResponseWriter, r *http.Request) {
 	ctxMutex.Lock()
 	// Cancelar ejecución anterior si había
 	if cancelProcesoActual != nil {
-		clientUtils.Logger.Warn("Cancelando ejecución de proceso anterior")
+		//clientUtils.Logger.Warn("Cancelando ejecución de proceso anterior")
 		cancelProcesoActual()
 	}
 
@@ -226,23 +215,22 @@ func HandleProceso(ctx context.Context, proceso *globalsCpu.Proceso) {
 		//clientUtils.Logger.Info("## Ejecutando instrucción")
 		cont := ExecuteInstruccion(proceso, cod_op, variables)
 
-		clientUtils.Logger.Info("## Verificando interrupciones")
-		if globalsCpu.Interrupciones.ExisteInterrupcion {
-			clientUtils.Logger.Info("## Interrupcion recibida")
-			globalsCpu.Interrupciones.ExisteInterrupcion = false
-			EnviarResultadoAKernel(proceso.Pc, globalsCpu.Interrupciones.Motivo, nil)
-			return
-		}
-
-		if !cont {
+		if !cont && cod_op != INIT_PROC {
 			if cod_op == EXIT {
 				clientUtils.Logger.Info("## Proceso finalizado")
 			}
-			// salí SIEMPRE; no sigas chequeando interrupciones ni nada
+			return
+		} else if cod_op == INIT_PROC {
+			<-semSycallInitProc
+		}
+		clientUtils.Logger.Info("## Verificando interrupciones")
+		if globalsCpu.Interrupciones.ExisteInterrupcion.Load() {
+			clientUtils.Logger.Info("## Interrupcion recibida")
+			EnviarResultadoAKernel(proceso.Pc, globalsCpu.Interrupciones.Motivo, nil)
+			globalsCpu.Interrupciones.ExisteInterrupcion.Store(false)
+			globalsCpu.Interrupciones.Motivo = ""
 			return
 		}
-		//#CHECK
-		// le pregunto a kernel si hay una interrupción
 
 	}
 
@@ -251,7 +239,7 @@ func HandleProceso(ctx context.Context, proceso *globalsCpu.Proceso) {
 func RecibirInterrupcion(w http.ResponseWriter, r *http.Request) {
 	clientUtils.Logger.Info("## Llega interrupción al puerto Interrupt")
 	paquete := serverUtils.RecibirPaquetes(w, r)
-	globalsCpu.Interrupciones.ExisteInterrupcion = true
+	globalsCpu.Interrupciones.ExisteInterrupcion.Store(true)
 	globalsCpu.Interrupciones.Motivo = paquete.Valores[0]
 	w.WriteHeader(http.StatusOK)
 }
@@ -365,10 +353,6 @@ func ExecuteInstruccion(proceso *globalsCpu.Proceso, cod_op string, variables []
 }
 
 func Syscall(proceso *globalsCpu.Proceso, cod_op string, variables []string) {
-	PIDAnterior.Store(int32(proceso.Pid))
-	mutexUltimaSycall.Lock()
-	UltimaSycall = cod_op
-	mutexUltimaSycall.Unlock()
 	switch cod_op {
 	case IO:
 		clientUtils.Logger.Info("## Llamar al sistema para ejecutar IO")
@@ -471,7 +455,7 @@ func writeMemoria(pid int, direccionLogica int, dato string) {
 				return
 			}
 		} else {
-			clientUtils.Logger.Info(fmt.Sprintf("PID: %d - Cache MISS - Página %d", pid, pagina))
+			//clientUtils.Logger.Info(fmt.Sprintf("PID: %d - Cache MISS - Página %d", pid, pagina))
 			cacheUtils.AgregarACache(pid, direccionLogica, []byte(dato), true)
 			return
 		}
@@ -501,14 +485,14 @@ func consultaWrite(pid int, marco int, direccionLogica int, datos []byte) error 
 	desplazamiento := mmuUtils.ObtenerDesplazamiento(direccionLogica)
 
 	if len(datos) == 1 {
-		datosStr := string(datos[0])
-		clientUtils.Logger.Info(fmt.Sprintf("“PID: %d - Acción: Escribir - Dirección Física: %d - Valor: %s.", pid, marco*pageSize+desplazamiento, datosStr))
 		valores := []string{
 			strconv.Itoa(pid),
 			strconv.Itoa(marco*pageSize + desplazamiento),
 			strconv.Itoa(int(datos[0])),
 		}
 		paquete := clientUtils.Paquete{Valores: valores}
+
+		clientUtils.Logger.Info(fmt.Sprintf("“PID: %d - Acción: Escribir - Dirección Física: %d - Valor: %s.", pid, marco*pageSize+desplazamiento, string(datos[0])))
 
 		respuesta := clientUtils.EnviarPaqueteConRespuestaBody(
 			globalsCpu.CpuConfig.IpMemory,
@@ -543,7 +527,7 @@ func consultaWrite(pid int, marco int, direccionLogica int, datos []byte) error 
 		paqueteLeer,
 	)
 
-	clientUtils.Logger.Info(fmt.Sprintf("“PID: %d - Acción: Leer - Dirección Física: %d - Valor: %s.", pid, marco, paginaCompleta[desplazamiento:]))
+	clientUtils.Logger.Info(fmt.Sprintf("“PID: %d - Acción: Leer - Dirección Física: %d - Valor leído: %s.", pid, marco*pageSize, paginaCompleta))
 
 	if len(paginaCompleta) != pageSize {
 		return fmt.Errorf("no se pudo leer página completa antes de escribir")
@@ -563,7 +547,18 @@ func consultaWrite(pid int, marco int, direccionLogica int, datos []byte) error 
 	}
 	paquete := clientUtils.Paquete{Valores: valores}
 
-	clientUtils.Logger.Info(fmt.Sprintf("“PID: %d - Acción: Escribir - Dirección Física: %d - Valor: %s.", pid, marco, string(datos)))
+	var bytesAEnviar []byte
+	for _, v := range paquete.Valores[3:] {
+		n, err := strconv.Atoi(v)
+		if err != nil {
+			// Si algo falla lo reemplazo por un '?'
+			bytesAEnviar = append(bytesAEnviar, '?')
+			continue
+		}
+		bytesAEnviar = append(bytesAEnviar, byte(n))
+	}
+
+	clientUtils.Logger.Info(fmt.Sprintf("PID: %d - Acción: Escribir - Dirección Física: %d - Valor: %s", pid, marco*pageSize, string(bytesAEnviar)))
 
 	clientUtils.EnviarPaquete(
 		globalsCpu.CpuConfig.IpMemory,
@@ -597,7 +592,7 @@ func consultaRead(pid int, marco int, direccionLogica int, tamanio int) ([]byte,
 			return nil, fmt.Errorf("valor recibido nulo")
 		}
 
-		clientUtils.Logger.Info(fmt.Sprintf("“PID: %d - Acción: Leer - Dirección Física: %d - Valor: %s.", pid, marco*pageSize+desplazamiento, string(respuesta)))
+		clientUtils.Logger.Info(fmt.Sprintf("“PID: %d - Acción: Leer - Dirección Física: %d - Valor leído: %s.", pid, marco*pageSize+desplazamiento, string(respuesta)))
 
 		return respuesta, nil
 	}
@@ -617,7 +612,7 @@ func consultaRead(pid int, marco int, direccionLogica int, tamanio int) ([]byte,
 		paquete,
 	)
 
-	clientUtils.Logger.Info(fmt.Sprintf("“PID: %d - Acción: Leer - Dirección Física: %d - Valor: %s.", pid, marco, respuesta[desplazamiento:desplazamiento+tamanio]))
+	clientUtils.Logger.Info(fmt.Sprintf("“PID: %d - Acción: Leer - Dirección Física: %d - Valor leído: %s.", pid, marco*pageSize, respuesta[desplazamiento:desplazamiento+tamanio]))
 
 	if len(respuesta) != pageSize {
 		clientUtils.Logger.Error(fmt.Sprintf("READ - Tamaño de página recibido incorrecto: esperado %d, recibido %d", pageSize, len(respuesta)))
